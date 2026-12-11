@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Carta a los Reyes Magos</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Playfair Display y Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Configuración personalizada de Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        night: {
+                            950: '#050814',
+                            900: '#0a1026',
+                            800: '#121b3d',
+                            700: '#1c2957',
+                        },
+                        gold: {
+                            200: '#f5e6b3',
+                            300: '#ebd082',
+                            400: '#dfba57',
+                            500: '#c99e32',
+                            600: '#a37b1d',
+                        },
+                        parchment: {
+                            50: '#fdfbf5',
+                            100: '#f8f3e3',
+                            200: '#efe5c8',
+                            border: '#dfcf9f',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Estilos personalizados para pergamino, animaciones y sello dorado -->
+    <style>
+        body {
+            background: radial-gradient(ellipse at top, #131d42 0%, #070b1a 65%, #04060f 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .parchment-card {
+            background: linear-gradient(145deg, #fdfbf5 0%, #f7f1df 100%);
+            box-shadow:
+                0 20px 50px -12px rgba(0, 0, 0, 0.6),
+                0 0 0 1px rgba(212, 175, 55, 0.35),
+                inset 0 0 40px rgba(212, 175, 55, 0.08);
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-step {
+            animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseGold {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(223, 186, 87, 0.45), 0 10px 25px -5px rgba(201, 158, 50, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 0 12px rgba(223, 186, 87, 0), 0 10px 30px -5px rgba(201, 158, 50, 0.7);
+            }
+        }
+
+        .wax-seal-btn {
+            background: radial-gradient(circle at 35% 35%, #f5e6b3 0%, #d4a73b 45%, #9e7518 100%);
+            animation: pulseGold 2.8s infinite;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070b1a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a396b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c99e32;
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-800 antialiased selection:bg-gold-300 selection:text-night-950">
+
+    <!-- Lienzo de estrellas nocturnas animadas -->
+    <canvas id="starsCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Lienzo para la lluvia de estrellas doradas -->
+    <canvas id="celebrationCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- Notificación flotante (Toast) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-night-900/95 border border-gold-400/50 text-gold-200 text-sm font-medium shadow-2xl backdrop-blur-md">
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- Contenedor principal -->
+    <div class="relative z-10 min-h-screen flex flex-col justify-between pb-12">
+
+        <!-- Barra superior -->
+        <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-gold-200">
+                <span class="text-xl sm:text-2xl" aria-hidden="true">✨</span>
+                <div>
+                    <p class="font-serif text-sm sm:text-base font-semibold tracking-wide text-gold-200 leading-tight">
+                        Noche de Reyes <span id="headerYear">2027</span>
+                    </p>
+                    <p id="saveIndicator" class="text-[11px] text-gold-300/70 transition-opacity duration-300 opacity-0">
+                        Guardado automáticamente
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="toggleEditBtn" onclick="toggleEditMode()"
+                    class="flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-all duration-200 border border-gold-400/40 bg-night-800/80 text-gold-200 hover:bg-gold-500/20 hover:border-gold-300 backdrop-blur-md shadow-lg">
+                    <span id="toggleEditIcon">✏️</span>
+                    <span id="toggleEditText">Personalizar</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Barra de progreso paso a paso -->
+        <nav id="progressNav" aria-label="Progreso de la carta" class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-4">
+            <div class="relative flex items-center justify-between">
+                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 bg-night-700/90 z-0 mx-8"></div>
+                <div id="progressBarFill" class="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-gold-500 to-gold-200 z-0 mx-8 transition-all duration-500" style="width: 0%;"></div>
+
+                <!-- Paso 1 -->
+                <button onclick="goToStep(0)" id="stepBtn0" class="relative z-10 flex flex-col items-center group focus:outline-none">
+                    <div id="stepCircle0" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2">
+                        1
+                    </div>
+                    <span id="stepLabel0" class="mt-2 text-xs sm:text-sm font-medium transition-colors duration-300">
+                        La Carta
+                    </span>
+                </button>
+
+                <!-- Paso 2 -->
+                <button onclick="goToStep(1)" id="stepBtn1" class="relative z-10 flex flex-col items-center group focus:outline-none">
+                    <div id="stepCircle1" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2">
+                        2
+                    </div>
+                    <span id="stepLabel1" class="mt-2 text-xs sm:text-sm font-medium transition-colors duration-300">
+                        Mis Deseos
+                    </span>
+                </button>
+
+                <!-- Paso 3 -->
+                <button onclick="goToStep(2)" id="stepBtn2" class="relative z-10 flex flex-col items-center group focus:outline-none">
+                    <div id="stepCircle2" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2">
+                        3
+                    </div>
+                    <span id="stepLabel2" class="mt-2 text-xs sm:text-sm font-medium transition-colors duration-300">
+                        Agradecimiento
+                    </span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Área principal -->
+        <main class="w-full max-w-4xl mx-auto px-4 sm:px-6 flex-1 flex flex-col justify-center">
+
+            <!-- ==================== VISTA PRESENTACIÓN ==================== -->
+            <div id="presentationView" class="w-full">
+
+                <!-- PASO 1: CARTA INICIAL -->
+                <section id="step0" class="hidden animate-step">
+                    <div class="parchment-card rounded-3xl p-6 sm:p-10 md:p-12 relative overflow-hidden">
+                        <div class="flex flex-col items-center text-center mb-8">
+                            <div class="inline-flex items-center gap-3 text-gold-600 mb-3 text-xl sm:text-2xl">
+                                <span>👑</span>
+                                <span class="text-sm text-gold-500">✦</span>
+                                <span>👑</span>
+                                <span class="text-sm text-gold-500">✦</span>
+                                <span>👑</span>
+                            </div>
+                            <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-night-900 tracking-tight">
+                                Queridos Reyes Magos
+                            </h1>
+                            <div class="w-24 h-1 bg-gradient-to-r from-transparent via-gold-500 to-transparent mt-4 rounded-full"></div>
+                        </div>
+
+                        <div id="displayIntroLetter" class="font-serif text-lg sm:text-xl text-slate-800 leading-relaxed space-y-5 whitespace-pre-line max-w-2xl mx-auto"></div>
+
+                        <div class="mt-10 pt-6 border-t border-parchment-border/70 flex flex-col sm:flex-row items-center justify-between gap-6 max-w-2xl mx-auto">
+                            <div class="text-center sm:text-left">
+                                <p class="text-xs uppercase tracking-widest text-slate-500 font-semibold">Con mucho cariño,</p>
+                                <p id="displayUserNameStep1" class="font-serif text-2xl font-bold text-night-900 italic mt-0.5"></p>
+                            </div>
+                            <button onclick="goToStep(1)"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-night-900 text-gold-200 font-semibold text-base shadow-xl hover:bg-night-800 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 border border-gold-500/40">
+                                <span>Ver mi lista de deseos</span>
+                                <span class="text-lg">→</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PASO 2: MIS DESEOS -->
+                <section id="step1" class="hidden animate-step">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gold-200">
+                                Mi Lista de Deseos
+                            </h2>
+                            <p id="giftCounterText" class="text-sm text-gold-200/75 mt-0.5"></p>
+                        </div>
+                        <button id="toggleGiftViewBtn" onclick="toggleGiftViewMode()"
+                            class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-night-800/80 text-gold-200 border border-gold-400/30 hover:bg-night-700 transition-colors">
+                            <span id="toggleGiftViewIcon">📋</span>
+                            <span id="toggleGiftViewText">Ver lista completa</span>
+                        </button>
+                    </div>
+
+                    <!-- Vista paso a paso -->
+                    <div id="singleGiftContainer"></div>
+
+                    <!-- Controles entre regalos -->
+                    <div id="giftStepControls" class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <button id="prevGiftBtn" onclick="changeGift(-1)"
+                            class="w-full sm:w-auto px-5 py-3 rounded-xl bg-night-800/90 text-gold-200 border border-gold-400/30 hover:bg-night-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium text-sm flex items-center justify-center gap-2">
+                            <span>←</span> Regalo anterior
+                        </button>
+
+                        <div id="giftDots" class="flex items-center gap-2 flex-wrap justify-center"></div>
+
+                        <button id="nextGiftBtn" onclick="changeGift(1)"
+                            class="w-full sm:w-auto px-5 py-3 rounded-xl bg-gold-500 text-night-950 hover:bg-gold-400 transition-all font-semibold text-sm flex items-center justify-center gap-2 shadow-lg">
+                            <span id="nextGiftBtnText">Siguiente regalo</span> <span>→</span>
+                        </button>
+                    </div>
+
+                    <!-- Vista lista completa -->
+                    <div id="allGiftsContainer" class="hidden space-y-6"></div>
+
+                    <!-- Navegación inferior -->
+                    <div class="mt-8 pt-6 border-t border-gold-400/20 flex items-center justify-between gap-4">
+                        <button onclick="goToStep(0)" class="px-4 py-2.5 rounded-xl text-sm font-medium text-gold-200/80 hover:text-gold-200 hover:bg-night-800/60 transition-colors">
+                            ← Volver a la carta
+                        </button>
+                        <button onclick="goToStep(2)" class="px-6 py-3 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 text-night-950 font-semibold text-sm shadow-lg hover:brightness-110 transition-all">
+                            Ir al agradecimiento →
+                        </button>
+                    </div>
+                </section>
+
+                <!-- PASO 3: CARTA DE AGRADECIMIENTO -->
+                <section id="step2" class="hidden animate-step">
+                    <div class="parchment-card rounded-3xl p-6 sm:p-10 md:p-12 relative overflow-hidden text-center">
+                        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gold-500/15 text-gold-600 text-2xl mb-4 border border-gold-500/30">
+                            🌟
+                        </div>
+                        <h2 class="font-serif text-3xl sm:text-4xl font-bold text-night-900 mb-3">
+                            ¡Muchas gracias de corazón!
+                        </h2>
+                        <div class="w-20 h-1 bg-gradient-to-r from-transparent via-gold-500 to-transparent mx-auto mb-8 rounded-full"></div>
+
+                        <div id="displayThanksLetter" class="font-serif text-lg sm:text-xl text-slate-800 leading-relaxed space-y-5 whitespace-pre-line max-w-2xl mx-auto text-left sm:text-center"></div>
+
+                        <div class="mt-10 mb-8">
+                            <p class="text-xs uppercase tracking-widest text-slate-500 font-semibold">Un abrazo enorme de</p>
+                            <p id="displayUserNameStep3" class="font-serif text-3xl font-bold text-night-900 italic mt-1"></p>
+                        </div>
+
+                        <div class="flex flex-col items-center gap-4">
+                            <button id="sealBtn" onclick="sealAndSend()"
+                                class="wax-seal-btn relative inline-flex items-center justify-center gap-3 px-8 py-4 rounded-full text-night-950 font-serif font-bold text-lg tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95 border-2 border-gold-200/80">
+                                <span class="text-xl">👑</span>
+                                <span>Sellar y enviar a Oriente</span>
+                            </button>
+
+                            <div id="sentConfirmation" class="hidden mt-3 px-5 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium max-w-md animate-step">
+                                ✨ ¡Carta sellada con polvo de estrellas! Ya va camino de Oriente (y en casa seguro que han tomado muy buena nota).
+                            </div>
+                        </div>
+
+                        <div class="mt-8 pt-6 border-t border-parchment-border/70 flex justify-start">
+                            <button onclick="goToStep(1)" class="text-sm font-medium text-slate-600 hover:text-night-900 transition-colors">
+                                ← Revisar mi lista de deseos
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ==================== MODO EDICIÓN (PERSONALIZAR + COPIAS) ==================== -->
+            <div id="editView" class="hidden w-full animate-step">
+                <div class="bg-night-900/90 backdrop-blur-xl border border-gold-400/30 rounded-3xl p-5 sm:p-8 text-slate-100 shadow-2xl">
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gold-400/20">
+                        <div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gold-200">
+                                Personalizar mi Carta
+                            </h2>
+                            <p class="text-sm text-slate-300 mt-1">
+                                Todo se guarda automáticamente en tu navegador. Además, puedes descargar una copia segura abajo.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="openResetModal()"
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-rose-400/40 text-rose-200 hover:bg-rose-500/20 transition-colors">
+                                ↺ Restaurar base
+                            </button>
+                            <button onclick="toggleEditMode()"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gold-500 text-night-950 hover:bg-gold-400 transition-colors shadow-md">
+                                ✓ Ver presentación
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE DE COPIA DE SEGURIDAD Y EXPORTACIÓN (MUY VISIBLE) -->
+                    <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-gold-500/10 border border-gold-400/40">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-lg">🛡️</span>
+                            <h3 class="font-serif text-lg font-bold text-gold-200">Copia de seguridad y exportación</h3>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 mb-4">
+                            Guarda tus textos y regalos en tu dispositivo para no perderlos nunca, o exporta la página ya terminada para enviársela a tus padres.
+                        </p>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button onclick="downloadBackupJSON()"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-night-800 hover:bg-night-700 border border-gold-400/40 text-gold-200 text-xs sm:text-sm font-semibold transition-colors">
+                                <span>💾</span> Descargar copia de seguridad (.json)
+                            </button>
+
+                            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-night-800 hover:bg-night-700 border border-gold-400/40 text-gold-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer">
+                                <span>📂</span> Cargar copia (.json)
+                                <input type="file" id="importJsonInput" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+
+                            <button onclick="exportStandaloneHTML()"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-night-950 text-xs sm:text-sm font-bold transition-colors shadow-md">
+                                <span>🎁</span> Exportar web lista para enviar (.html)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Datos generales -->
+                    <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gold-300 mb-1.5">Tu Nombre</label>
+                            <input type="text" id="editUserName" oninput="updateField('userName', this.value)"
+                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-gold-400/30 text-white focus:outline-none focus:border-gold-300 transition-colors"
+                                placeholder="Tu nombre...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gold-300 mb-1.5">Año de Reyes</label>
+                            <input type="text" id="editYear" oninput="updateField('year', this.value)"
+                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-gold-400/30 text-white focus:outline-none focus:border-gold-300 transition-colors"
+                                placeholder="2027">
+                        </div>
+                    </div>
+
+                    <!-- Paso 1: Carta inicial -->
+                    <div class="mt-6">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gold-300 mb-1.5">
+                            Paso 1: Carta inicial (Saludo familiar)
+                        </label>
+                        <textarea id="editIntroLetter" rows="6" oninput="updateField('introLetter', this.value)"
+                            class="w-full px-4 py-3 rounded-xl bg-night-950/80 border border-gold-400/30 text-white focus:outline-none focus:border-gold-300 transition-colors leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Paso 2: Lista de regalos -->
+                    <div class="mt-8">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-serif text-xl font-bold text-gold-200">Paso 2: Mis Deseos</h3>
+                                <p class="text-xs text-slate-400">Edita tus regalos, añade fotos opcionales o pon todos los enlaces que quieras.</p>
+                            </div>
+                            <button onclick="addNewGift()"
+                                class="px-4 py-2 rounded-xl bg-gold-500/20 border border-gold-400/50 text-gold-200 hover:bg-gold-500/30 text-xs sm:text-sm font-semibold transition-colors">
+                                + Añadir regalo
+                            </button>
+                        </div>
+
+                        <div id="editGiftsList" class="space-y-5"></div>
+                    </div>
+
+                    <!-- Paso 3: Carta de agradecimiento -->
+                    <div class="mt-8">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gold-300 mb-1.5">
+                            Paso 3: Carta de agradecimiento final
+                        </label>
+                        <textarea id="editThanksLetter" rows="6" oninput="updateField('thanksLetter', this.value)"
+                            class="w-full px-4 py-3 rounded-xl bg-night-950/80 border border-gold-400/30 text-white focus:outline-none focus:border-gold-300 transition-colors leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-gold-400/20 flex justify-end">
+                        <button onclick="toggleEditMode()"
+                            class="px-6 py-3 rounded-xl bg-gold-500 text-night-950 font-semibold hover:bg-gold-400 transition-colors shadow-lg">
+                            Guardar y ver presentación ✨
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal de confirmación para restaurar base -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-night-950/80 backdrop-blur-sm">
+        <div class="bg-night-900 border border-gold-400/40 rounded-2xl max-w-md w-full p-6 text-slate-100 shadow-2xl animate-step">
+            <h3 class="font-serif text-xl font-bold text-gold-200 mb-2">¿Restaurar la carta base?</h3>
+            <p class="text-sm text-slate-300 mb-6">
+                Se volverá a la versión inicial con tus regalos de Ropa y Estilo y los Cascos Xiaomi. Si quieres guardar tus cambios antes, descarga primero una copia (.json).
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-night-800 transition-colors">
+                    Cancelar
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-500 transition-colors">
+                    Sí, restaurar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica de la aplicación -->
+    <script>
+        // ==================== DATOS INICIALES (CON MARCADORES PARA EXPORTAR HTML) ====================
+        const DEFAULT_DATA = /*__DATA_START__*/{
+            "userName": "Tu nombre",
+            "year": "2027",
+            "introLetter": "Queridos Melchor, Gaspar y Baltasar:\n\nEste año me apetecía hacer mi carta de una forma diferente y un poco más especial. Antes de enseñaros nada, quería daros las gracias por este año tan bueno que hemos pasado en familia, por todos los momentos compartidos en casa y por lo bien que nos cuidamos siempre.\n\nComo sé que tenéis muchísimo lío preparando los regalos de todo el mundo, he creado esta pequeña página web para que tanto vosotros como mis padres podáis ver tranquilamente, paso a paso y con ejemplos, las cositas que más ilusión me hacen este año.\n\n¡Espero que os guste mucho cómo ha quedado!",
+            "thanksLetter": "Queridos Reyes Magos,\n\nMuchísimas gracias por leer mi carta y por mantener viva cada año esta noche tan bonita en casa. Al final, lo mejor de Reyes no son solo los regalos, sino el cariño de todo el año y poder disfrutar de este día juntos en familia.\n\nUn abrazo gigante también para mis padres, que sé que os echan una mano enorme para que todo salga perfecto.\n\n¡Prometo dejaros algo rico para reponer fuerzas y agua para los camellos!",
+            "gifts": [
+                {
+                    "id": 1,
+                    "title": "Ropa y Estilo (Zapatillas Nike, ropa oversize y gorras)",
+                    "tag": "Deseo estrella",
+                    "imageUrl": "https://images.unsplash.com/photo-1556906781-9a412961c28c?auto=format&fit=crop&w=800&q=80",
+                    "explanation": "Me hace mucha ilusión renovar un poco mi armario con prendas cómodas de estilo urbano que me encantan. He puesto varios ejemplos para que veáis el estilo que me gusta: unas zapatillas Nike chulas, ropa oversize (camisetas y sudaderas anchas) y alguna gorra para combinar.",
+                    "links": [
+                        { "label": "Zapatillas Nike", "url": "https://www.nike.com/es/" },
+                        { "label": "Ropa Oversize (Pull&Bear - Camisetas)", "url": "https://www.pullandbear.com/es/hombre/ropa/camisetas-n6323" },
+                        { "label": "Sudaderas Oversize (Pull&Bear)", "url": "https://www.pullandbear.com/es/hombre/ropa/sudaderas-n6382" },
+                        { "label": "Gorras (JD Sports / New Era)", "url": "https://www.jdsports.es/hombre/accesorios/gorras/" }
+                    ]
+                },
+                {
+                    "id": 2,
+                    "title": "Cascos Xiaomi",
+                    "tag": "Deseo estrella",
+                    "imageUrl": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80",
+                    "explanation": "Me gustan muchísimo estos cascos Xiaomi y me vendrían genial para escuchar música o hablar con mis amigos tranquilamente sin tener que armar un jaleo en casa.",
+                    "links": [
+                        { "label": "Ver cascos Xiaomi en tienda oficial", "url": "https://www.mi.com/es/" },
+                        { "label": "Buscar cascos Xiaomi en Amazon", "url": "https://www.amazon.es/s?k=cascos+xiaomi" }
+                    ]
+                }
+            ]
+        }/*__DATA_END__*/;
+
+        const STORAGE_KEY = "cartaReyesData_v3_oversize";
+
+        // ==================== ESTADO ====================
+        let state = {
+            data: loadData(),
+            currentStep: 0,
+            currentGiftIndex: 0,
+            giftViewMode: "single",
+            isEditMode: false
+        };
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.gifts)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn("No se pudo leer localStorage, usando datos base.", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        let saveTimeout;
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+                const indicator = document.getElementById("saveIndicator");
+                indicator.classList.remove("opacity-0");
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    indicator.classList.add("opacity-0");
+                }, 1800);
+            } catch (e) {
+                console.warn("No se pudo guardar en localStorage.", e);
+            }
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById("toastNotification");
+            const msgEl = document.getElementById("toastMessage");
+            msgEl.textContent = message;
+            toast.classList.remove("hidden");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3500);
+        }
+
+        // ==================== COPIA DE SEGURIDAD Y EXPORTACIÓN ====================
+        function downloadBackupJSON() {
+            try {
+                const jsonStr = JSON.stringify(state.data, null, 2);
+                const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "copia_carta_reyes_magos.json";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("💾 Copia de seguridad (.json) descargada correctamente.");
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ No se pudo descargar la copia de seguridad.");
+            }
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.gifts)) {
+                        showToast("⚠️ El archivo no parece una copia válida de la carta.");
+                        return;
+                    }
+                    state.data = parsed;
+                    state.currentGiftIndex = 0;
+                    saveData();
+                    populateEditForm();
+                    renderAll();
+                    showToast("✅ ¡Copia de seguridad cargada con éxito!");
+                } catch (err) {
+                    console.error(err);
+                    showToast("⚠️ Error al leer el archivo .json.");
+                } finally {
+                    event.target.value = "";
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportStandaloneHTML() {
+            try {
+                // Clonamos el documento para dejarlo en modo presentación limpio
+                const clone = document.documentElement.cloneNode(true);
+                const pres = clone.querySelector("#presentationView");
+                const edit = clone.querySelector("#editView");
+                const nav = clone.querySelector("#progressNav");
+                const toast = clone.querySelector("#toastNotification");
+                const modal = clone.querySelector("#resetModal");
+
+                if (pres) pres.classList.remove("hidden");
+                if (edit) edit.classList.add("hidden");
+                if (nav) nav.classList.remove("hidden");
+                if (toast) toast.classList.add("hidden");
+                if (modal) modal.classList.add("hidden");
+
+                // Inyectamos los datos actuales dentro de los marcadores DEFAULT_DATA
+                const serializedData = JSON.stringify(state.data, null, 4).replace(/<\/script/gi, "<\\/script");
+                let htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+                const dataRegex = /\/\*__DATA_START__\*\/[\s\S]*?\/\*__DATA_END__\*\//;
+
+                if (dataRegex.test(htmlContent)) {
+                    htmlContent = htmlContent.replace(
+                        dataRegex,
+                        "/*__DATA_START__*/" + serializedData + "/*__DATA_END__*/"
+                    );
+                }
+
+                const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "mi_carta_reyes_magos_lista.html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("🎁 ¡Web exportada (.html) con todos tus textos y regalos guardados!");
+            } catch (err) {
+                console.error(err);
+                showToast("⚠️ No se pudo exportar el archivo HTML.");
+            }
+        }
+
+        // ==================== RENDERIZADO PRINCIPAL ====================
+        function renderAll() {
+            document.getElementById("headerYear").textContent = state.data.year || "2027";
+            document.getElementById("displayIntroLetter").textContent = state.data.introLetter || "";
+            document.getElementById("displayUserNameStep1").textContent = state.data.userName || "Tu nombre";
+            document.getElementById("displayThanksLetter").textContent = state.data.thanksLetter || "";
+            document.getElementById("displayUserNameStep3").textContent = state.data.userName || "Tu nombre";
+
+            renderGifts();
+            updateStepUI();
+        }
+
+        function updateStepUI() {
+            [0, 1, 2].forEach(idx => {
+                const section = document.getElementById(`step${idx}`);
+                const circle = document.getElementById(`stepCircle${idx}`);
+                const label = document.getElementById(`stepLabel${idx}`);
+
+                if (idx === state.currentStep) {
+                    section.classList.remove("hidden");
+                    circle.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2 bg-gold-400 text-night-950 border-gold-200 shadow-[0_0_15px_rgba(223,186,87,0.6)] scale-110";
+                    label.className = "mt-2 text-xs sm:text-sm font-semibold text-gold-200 transition-colors duration-300";
+                } else if (idx < state.currentStep) {
+                    section.classList.add("hidden");
+                    circle.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2 bg-night-800 text-gold-300 border-gold-400";
+                    label.className = "mt-2 text-xs sm:text-sm font-medium text-gold-300/80 transition-colors duration-300";
+                } else {
+                    section.classList.add("hidden");
+                    circle.className = "w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-serif font-bold transition-all duration-300 border-2 bg-night-900 text-slate-400 border-night-700 group-hover:border-gold-400/50";
+                    label.className = "mt-2 text-xs sm:text-sm font-medium text-slate-400 group-hover:text-gold-200/80 transition-colors duration-300";
+                }
+            });
+
+            const fill = document.getElementById("progressBarFill");
+            const percentages = ["0%", "48%", "94%"];
+            fill.style.width = percentages[state.currentStep];
+        }
+
+        function goToStep(stepIdx) {
+            state.currentStep = stepIdx;
+            updateStepUI();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // ==================== RENDERIZADO DE REGALOS ====================
+        function getTagStyle(tag) {
+            switch (tag) {
+                case "Deseo estrella":
+                    return "bg-amber-100 text-amber-900 border-amber-300";
+                case "Me encantaría":
+                    return "bg-indigo-100 text-indigo-900 border-indigo-200";
+                default:
+                    return "bg-emerald-100 text-emerald-900 border-emerald-200";
+            }
+        }
+
+        function getTagIcon(tag) {
+            switch (tag) {
+                case "Deseo estrella": return "⭐";
+                case "Me encantaría": return "✨";
+                default: return "🎁";
+            }
+        }
+
+        function createGiftCardHTML(gift, index, total) {
+            const safeTitle = escapeHTML(gift.title || "Regalo sin título");
+            const safeTag = escapeHTML(gift.tag || "Me encantaría");
+            const safeExplanation = escapeHTML(gift.explanation || "Sin explicación todavía.");
+            const fallbackImg = `https://placehold.co/600x450/121b3d/ebd082?text=${encodeURIComponent(gift.title || 'Regalo')}`;
+            const imgSrc = gift.imageUrl && gift.imageUrl.trim() !== "" ? escapeHTML(gift.imageUrl) : fallbackImg;
+
+            const linksHTML = (gift.links && gift.links.length > 0)
+                ? gift.links.map(link => {
+                    const url = link.url && link.url.trim() !== "" ? escapeHTML(link.url) : "#";
+                    const label = escapeHTML(link.label || "Ver ejemplo");
+                    return `
+                        <a href="${url}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-night-900 text-gold-200 hover:bg-night-800 border border-gold-500/40 text-xs sm:text-sm font-medium transition-all hover:-translate-y-0.5 shadow-sm">
+                            <span>🔗</span>
+                            <span>${label}</span>
+                            <span class="opacity-70 text-xs">↗</span>
+                        </a>
+                    `;
+                }).join("")
+                : `<p class="text-sm text-slate-500 italic">No hay enlaces añadidos para este regalo.</p>`;
+
+            return `
+                <article class="parchment-card rounded-3xl overflow-hidden animate-step">
+                    <div class="grid grid-cols-1 md:grid-cols-12">
+                        <div class="md:col-span-5 bg-night-900/10 relative min-h-[220px] sm:min-h-[260px] flex items-center justify-center overflow-hidden">
+                            <img src="${imgSrc}"
+                                 alt="${safeTitle}"
+                                 onerror="this.onerror=null; this.src='${fallbackImg}';"
+                                 class="w-full h-full object-cover absolute inset-0">
+                            <div class="absolute top-4 left-4">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-sm backdrop-blur-md ${getTagStyle(gift.tag)}">
+                                    <span>${getTagIcon(gift.tag)}</span>
+                                    <span>${safeTag}</span>
+                                </span>
+                            </div>
+                            <div class="absolute bottom-3 right-3 bg-night-950/75 text-gold-200 text-xs font-semibold px-2.5 py-1 rounded-lg backdrop-blur-sm">
+                                #${index + 1} de ${total}
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+                            <div>
+                                <h3 class="font-serif text-2xl sm:text-3xl font-bold text-night-900 leading-snug">
+                                    ${safeTitle}
+                                </h3>
+
+                                <div class="mt-5">
+                                    <h4 class="text-xs font-bold uppercase tracking-wider text-gold-600 mb-1.5">
+                                        Por qué lo pido
+                                    </h4>
+                                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                                        ${safeExplanation}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="pt-5 border-t border-parchment-border/70">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-gold-600 mb-3">
+                                    Ejemplos y enlaces de referencia
+                                </h4>
+                                <div class="flex flex-wrap gap-2.5">
+                                    ${linksHTML}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderGifts() {
+            const gifts = state.data.gifts;
+            const singleContainer = document.getElementById("singleGiftContainer");
+            const allContainer = document.getElementById("allGiftsContainer");
+            const controls = document.getElementById("giftStepControls");
+            const counterText = document.getElementById("giftCounterText");
+
+            if (!gifts || gifts.length === 0) {
+                counterText.textContent = "Aún no hay regalos en la lista";
+                singleContainer.innerHTML = `
+                    <div class="parchment-card rounded-3xl p-10 text-center">
+                        <p class="font-serif text-xl text-night-900 mb-2">Tu lista está vacía</p>
+                        <p class="text-sm text-slate-600">Pulsa en "Personalizar" arriba a la derecha para añadir tus deseos.</p>
+                    </div>
+                `;
+                allContainer.innerHTML = singleContainer.innerHTML;
+                controls.classList.add("hidden");
+                return;
+            }
+
+            if (state.currentGiftIndex >= gifts.length) state.currentGiftIndex = gifts.length - 1;
+            if (state.currentGiftIndex < 0) state.currentGiftIndex = 0;
+
+            if (state.giftViewMode === "single") {
+                singleContainer.classList.remove("hidden");
+                controls.classList.remove("hidden");
+                allContainer.classList.add("hidden");
+
+                counterText.textContent = `Regalo ${state.currentGiftIndex + 1} de ${gifts.length}`;
+                singleContainer.innerHTML = createGiftCardHTML(gifts[state.currentGiftIndex], state.currentGiftIndex, gifts.length);
+
+                document.getElementById("prevGiftBtn").disabled = state.currentGiftIndex === 0;
+                const nextBtnText = document.getElementById("nextGiftBtnText");
+                nextBtnText.textContent = state.currentGiftIndex === gifts.length - 1 ? "Ir al agradecimiento" : "Siguiente regalo";
+
+                const dotsContainer = document.getElementById("giftDots");
+                dotsContainer.innerHTML = gifts.map((_, idx) => `
+                    <button onclick="selectGift(${idx})" aria-label="Ir al regalo ${idx + 1}"
+                        class="h-2.5 rounded-full transition-all duration-300 ${idx === state.currentGiftIndex ? 'w-8 bg-gold-400' : 'w-2.5 bg-night-700 hover:bg-gold-400/50'}">
+                    </button>
+                `).join("");
+            } else {
+                singleContainer.classList.add("hidden");
+                controls.classList.add("hidden");
+                allContainer.classList.remove("hidden");
+
+                counterText.textContent = `Mostrando los ${gifts.length} deseos de mi lista`;
+                allContainer.innerHTML = gifts.map((g, idx) => createGiftCardHTML(g, idx, gifts.length)).join("");
+            }
+        }
+
+        function changeGift(delta) {
+            const gifts = state.data.gifts;
+            if (delta > 0 && state.currentGiftIndex === gifts.length - 1) {
+                goToStep(2);
+                return;
+            }
+            state.currentGiftIndex = Math.max(0, Math.min(gifts.length - 1, state.currentGiftIndex + delta));
+            renderGifts();
+        }
+
+        function selectGift(idx) {
+            state.currentGiftIndex = idx;
+            renderGifts();
+        }
+
+        function toggleGiftViewMode() {
+            state.giftViewMode = state.giftViewMode === "single" ? "all" : "single";
+            const icon = document.getElementById("toggleGiftViewIcon");
+            const text = document.getElementById("toggleGiftViewText");
+            if (state.giftViewMode === "all") {
+                icon.textContent = "📖";
+                text.textContent = "Vista paso a paso";
+            } else {
+                icon.textContent = "📋";
+                text.textContent = "Ver lista completa";
+            }
+            renderGifts();
+        }
+
+        // ==================== MODO EDICIÓN ====================
+        function toggleEditMode() {
+            state.isEditMode = !state.isEditMode;
+            const presView = document.getElementById("presentationView");
+            const editView = document.getElementById("editView");
+            const progressNav = document.getElementById("progressNav");
+            const btnIcon = document.getElementById("toggleEditIcon");
+            const btnText = document.getElementById("toggleEditText");
+
+            if (state.isEditMode) {
+                presView.classList.add("hidden");
+                progressNav.classList.add("hidden");
+                editView.classList.remove("hidden");
+                btnIcon.textContent = "✨";
+                btnText.textContent = "Vista presentación";
+                populateEditForm();
+            } else {
+                editView.classList.add("hidden");
+                presView.classList.remove("hidden");
+                progressNav.classList.remove("hidden");
+                btnIcon.textContent = "✏️";
+                btnText.textContent = "Personalizar";
+                renderAll();
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function populateEditForm() {
+            document.getElementById("editUserName").value = state.data.userName || "";
+            document.getElementById("editYear").value = state.data.year || "";
+            document.getElementById("editIntroLetter").value = state.data.introLetter || "";
+            document.getElementById("editThanksLetter").value = state.data.thanksLetter || "";
+            renderEditGifts();
+        }
+
+        function updateField(field, value) {
+            state.data[field] = value;
+            saveData();
+        }
+
+        function renderEditGifts() {
+            const container = document.getElementById("editGiftsList");
+            if (state.data.gifts.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 italic py-4 text-center border border-dashed border-gold-400/20 rounded-2xl">No hay regalos todavía. Pulsa "+ Añadir regalo" para empezar.</p>`;
+                return;
+            }
+
+            container.innerHTML = state.data.gifts.map((gift, gIdx) => `
+                <div class="p-4 sm:p-5 rounded-2xl bg-night-950/70 border border-gold-400/25 space-y-4">
+                    <div class="flex items-center justify-between gap-2 border-b border-gold-400/15 pb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-gold-300">Regalo #${gIdx + 1}</span>
+                        <button onclick="removeGift(${gIdx})" class="text-xs text-rose-300 hover:text-rose-200 px-2.5 py-1 rounded-lg hover:bg-rose-500/20 transition-colors">
+                            🗑️ Eliminar
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] text-slate-400 mb-1">Nombre del regalo</label>
+                            <input type="text" value="${escapeAttr(gift.title)}" oninput="updateGiftField(${gIdx}, 'title', this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-night-900 border border-gold-400/25 text-sm text-white focus:outline-none focus:border-gold-300">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Nivel de ilusión</label>
+                            <select onchange="updateGiftField(${gIdx}, 'tag', this.value)"
+                                class="w-full px-3 py-2 rounded-xl bg-night-900 border border-gold-400/25 text-sm text-white focus:outline-none focus:border-gold-300">
+                                <option value="Deseo estrella" ${gift.tag === 'Deseo estrella' ? 'selected' : ''}>⭐ Deseo estrella</option>
+                                <option value="Me encantaría" ${gift.tag === 'Me encantaría' ? 'selected' : ''}>✨ Me encantaría</option>
+                                <option value="Idea extra" ${gift.tag === 'Idea extra' ? 'selected' : ''}>🎁 Idea extra</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">URL de imagen (opcional)</label>
+                        <input type="url" value="${escapeAttr(gift.imageUrl || '')}" oninput="updateGiftField(${gIdx}, 'imageUrl', this.value)"
+                            placeholder="https://..."
+                            class="w-full px-3 py-2 rounded-xl bg-night-900 border border-gold-400/25 text-sm text-white focus:outline-none focus:border-gold-300">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Por qué lo pido / Explicación</label>
+                        <textarea rows="3" oninput="updateGiftField(${gIdx}, 'explanation', this.value)"
+                            class="w-full px-3 py-2 rounded-xl bg-night-900 border border-gold-400/25 text-sm text-white focus:outline-none focus:border-gold-300">${escapeHTML(gift.explanation || '')}</textarea>
+                    </div>
+
+                    <div class="pt-2">
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="text-[11px] font-semibold uppercase tracking-wider text-gold-300/90">Enlaces de ejemplo</label>
+                            <button onclick="addGiftLink(${gIdx})" class="text-xs text-gold-200 hover:underline">
+                                + Añadir enlace
+                            </button>
+                        </div>
+                        <div class="space-y-2">
+                            ${(gift.links || []).map((link, lIdx) => `
+                                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                                    <input type="text" value="${escapeAttr(link.label)}" oninput="updateGiftLink(${gIdx}, ${lIdx}, 'label', this.value)"
+                                        placeholder="Texto del botón (ej. Ver en tienda)"
+                                        class="flex-1 px-3 py-1.5 rounded-lg bg-night-900 border border-gold-400/20 text-xs text-white focus:outline-none focus:border-gold-300">
+                                    <input type="url" value="${escapeAttr(link.url)}" oninput="updateGiftLink(${gIdx}, ${lIdx}, 'url', this.value)"
+                                        placeholder="https://..."
+                                        class="flex-1 px-3 py-1.5 rounded-lg bg-night-900 border border-gold-400/20 text-xs text-white focus:outline-none focus:border-gold-300">
+                                    <button onclick="removeGiftLink(${gIdx}, ${lIdx})" class="px-2.5 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-500/20 self-end sm:self-auto">
+                                        ✕
+                                    </button>
+                                </div>
+                            `).join("")}
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function updateGiftField(gIdx, field, value) {
+            state.data.gifts[gIdx][field] = value;
+            saveData();
+        }
+
+        function addNewGift() {
+            state.data.gifts.push({
+                id: Date.now(),
+                title: "Nuevo deseo",
+                tag: "Me encantaría",
+                imageUrl: "",
+                explanation: "Escribe aquí por qué te hace ilusión este regalo...",
+                links: [{ label: "Ver ejemplo", url: "https://" }]
+            });
+            saveData();
+            renderEditGifts();
+        }
+
+        function removeGift(gIdx) {
+            state.data.gifts.splice(gIdx, 1);
+            saveData();
+            renderEditGifts();
+        }
+
+        function addGiftLink(gIdx) {
+            if (!state.data.gifts[gIdx].links) state.data.gifts[gIdx].links = [];
+            state.data.gifts[gIdx].links.push({ label: "Ver referencia", url: "https://" });
+            saveData();
+            renderEditGifts();
+        }
+
+        function updateGiftLink(gIdx, lIdx, field, value) {
+            state.data.gifts[gIdx].links[lIdx][field] = value;
+            saveData();
+        }
+
+        function removeGiftLink(gIdx, lIdx) {
+            state.data.gifts[gIdx].links.splice(lIdx, 1);
+            saveData();
+            renderEditGifts();
+        }
+
+        // ==================== MODAL DE RESTAURAR ====================
+        function openResetModal() {
+            document.getElementById("resetModal").classList.remove("hidden");
+        }
+
+        function closeResetModal() {
+            document.getElementById("resetModal").classList.add("hidden");
+        }
+
+        function confirmReset() {
+            state.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            state.currentGiftIndex = 0;
+            saveData();
+            populateEditForm();
+            renderAll();
+            closeResetModal();
+            showToast("↺ Carta restaurada a la versión base.");
+        }
+
+        // ==================== UTILIDADES HTML ====================
+        function escapeHTML(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function escapeAttr(str) {
+            return escapeHTML(str);
+        }
+
+        // ==================== ESTRELLAS DE FONDO ====================
+        function initStarsCanvas() {
+            const canvas = document.getElementById("starsCanvas");
+            const ctx = canvas.getContext("2d");
+            let stars = [];
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                const count = Math.min(110, Math.floor((canvas.width * canvas.height) / 14000));
+                stars = Array.from({ length: count }, () => ({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.4 + 0.4,
+                    alpha: Math.random(),
+                    speed: Math.random() * 0.012 + 0.004,
+                    direction: Math.random() > 0.5 ? 1 : -1
+                }));
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (const s of stars) {
+                    s.alpha += s.speed * s.direction;
+                    if (s.alpha >= 0.95) { s.alpha = 0.95; s.direction = -1; }
+                    if (s.alpha <= 0.15) { s.alpha = 0.15; s.direction = 1; }
+
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(245, 230, 179, ${s.alpha})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(draw);
+            }
+
+            window.addEventListener("resize", resize);
+            resize();
+            draw();
+        }
+
+        // ==================== LLUVIA DE ESTRELLAS DORADAS ====================
+        let particles = [];
+        let celebrationRunning = false;
+
+        function sealAndSend() {
+            const confirmBox = document.getElementById("sentConfirmation");
+            confirmBox.classList.remove("hidden");
+
+            const canvas = document.getElementById("celebrationCanvas");
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ["#f5e6b3", "#dfba57", "#c99e32", "#ffffff", "#fde047"];
+            const originX = window.innerWidth / 2;
+            const originY = window.innerHeight * 0.65;
+
+            for (let i = 0; i < 85; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 2.5;
+                particles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3.5,
+                    size: Math.random() * 6 + 3,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1,
+                    rotation: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.2
+                });
+            }
+
+            if (!celebrationRunning) {
+                celebrationRunning = true;
+                animateCelebration();
+            }
+        }
+
+        function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = (Math.PI / 2) * 3;
+            let x = cx;
+            let y = cy;
+            const step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function animateCelebration() {
+            const canvas = document.getElementById("celebrationCanvas");
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles = particles.filter(p => p.alpha > 0.02);
+
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.14;
+                p.alpha -= 0.012;
+                p.rotation += p.vRot;
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.fillStyle = p.color;
+                drawStar(ctx, 0, 0, 5, p.size, p.size * 0.45);
+                ctx.restore();
+            }
+
+            if (particles.length > 0) {
+                requestAnimationFrame(animateCelebration);
+            } else {
+                celebrationRunning = false;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // ==================== INICIALIZACIÓN ====================
+        window.onload = function () {
+            initStarsCanvas();
+            renderAll();
+        };
+    </script>
+</body>
+</html>
